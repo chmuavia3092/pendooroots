@@ -61,7 +61,10 @@
                     <i class="fas fa-shopping-bag" aria-hidden="true"></i>
                     <span class="badge" id="cartBadge">0</span>
                 </button>
-                <a href="#" data-page="dashboard" class="nav-cta">Dashboard</a>
+                <a href="#" data-page="login" class="nav-cta" data-auth="login" id="navLoginBtn">Sign In</a>
+                <a href="#" data-page="dashboard" class="nav-cta" data-auth="logout" id="navDashboardBtn" style="display:none;">
+                    <i class="fas fa-user" aria-hidden="true" style="margin-right:6px;"></i> Dashboard
+                </a>
                 <a href="#" data-page="editor" class="nav-cta" style="background:var(--accent);color:var(--primary-dark);border-color:var(--accent);">Editor</a>
             </div>
             <button class="hamburger" id="hamburger" aria-label="Toggle navigation menu">
@@ -81,7 +84,8 @@
             <a href="#" data-page="contact" class="mobile-link">Contact</a>
             <a href="#" data-page="dashboard" class="mobile-link">Dashboard</a>
             <a href="#" data-page="editor" class="mobile-link">Editor</a>
-            <a href="#" data-page="login" class="mobile-link">Login</a>
+            <a href="#" data-page="login" class="mobile-link" data-auth="login" id="mobileLoginLink">Login</a>
+            <a href="#" class="mobile-link" data-auth="logout" id="mobileLogoutLink" style="display:none;" onclick="event.preventDefault(); Auth.signOut();">Logout</a>
         </div>
     </div>
 
@@ -135,6 +139,8 @@
     <!-- PAGE SCRIPTS -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="auth.js"></script>
     <script src="app.js"></script>
 </body>
 </html>

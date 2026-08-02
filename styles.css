@@ -345,6 +345,10 @@ a, button { -webkit-tap-highlight-color: rgba(204,255,0,0.25); }
 .btn-lg { padding: 18px 40px; font-size: 1rem; }
 .btn-full { width: 100%; }
 .btn-icon { width: 44px; height: 44px; padding: 0; border-radius: 50%; }
+.btn-google { background: #fff; color: #333; border: 1.5px solid #ddd; display: flex; align-items: center; justify-content: center; gap: 0; }
+.btn-google:hover { background: #f8f8f8; border-color: #ccc; transform: translateY(-2px); box-shadow: var(--shadow-md); }
+[data-theme="dark"] .btn-google { background: #1a1a24; color: #f0f0f5; border-color: #333; }
+[data-theme="dark"] .btn-google:hover { background: #222230; border-color: #444; }
 .btn i { font-size: 0.9em; }
 .btn-primary::after, .hero-btn-primary::after {
     content: ''; position: absolute; top: 0; left: -120%;
