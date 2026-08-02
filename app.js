@@ -356,10 +356,18 @@ function renderPage(page, data) {
         customer: renderCustomer, editor: renderEditor
     };
     const fn = pages[page] || pages.notfound;
+    destroySpecularButtons();
+    destroyMagicBento();
+    destroyGrainients();
+    destroyElectricBorders();
     app.innerHTML = fn(data);
     renderFooter();
     initRevealAnimations();
     updateBadges();
+    initSpecularButtons();
+    initMagicBento();
+    initGrainients();
+    initElectricBorders();
 }
 
 // ===== PAGE RENDERERS =====
@@ -376,6 +384,7 @@ function renderHome() {
     return `
     <section class="hero">
         <div class="hero-bg">
+            <div class="hero-grainient" data-grainient></div>
             <div class="hero-gradient"></div>
             <div class="hero-particles" id="heroParticles"></div>
             <div class="hero-lightbeam"></div>
@@ -393,10 +402,15 @@ function renderHome() {
                         ${h.subtitle}
                     </p>
                     <div class="hero-actions reveal reveal-delay-3">
-                        <a href="#" data-page="products" class="hero-btn-primary">
-                            ${h.cta1} <i class="fas fa-arrow-right"></i>
+                        <a href="#" data-page="products" class="star-border-container star-pill star-lg"
+                           style="--star-color:#ccff00;--star-speed:5s;--star-thickness:1px;--star-radius:999px;">
+                            ${starBorderMarkup(`${h.cta1} <i class="fas fa-arrow-right"></i>`)}
                         </a>
-                        <a href="#" data-page="products" class="hero-btn-secondary">
+                        <a href="#" data-page="products" class="hero-btn-secondary" data-specular
+                           data-sb-radius="999" data-sb-auto="true" data-sb-line-color="#ccff00"
+                           data-sb-base-color="#0f2f17" data-sb-text-color="#ffffff"
+                           data-sb-intensity="0.85" data-sb-shine-size="8" data-sb-shine-fade="45"
+                           data-sb-thickness="1" data-sb-speed="0.4" data-sb-proximity="200">
                             ${h.cta2} <i class="fas fa-play"></i>
                         </a>
                     </div>
@@ -463,7 +477,10 @@ function renderHome() {
                 ${bestSellers.map((p, i) => renderProductCard(p, i)).join('')}
             </div>
             <div style="text-align:center; margin-top:48px;" class="reveal">
-                <a href="#" data-page="products" class="btn btn-primary btn-lg">View All Products <i class="fas fa-arrow-right"></i></a>
+                <a href="#" data-page="products" class="star-border-container star-pill star-lg"
+                   style="--star-color:#ccff00;--star-speed:5s;--star-thickness:1px;--star-radius:999px;--star-face:var(--primary);">
+                    ${starBorderMarkup('View All Products <i class="fas fa-arrow-right"></i>')}
+                </a>
             </div>
         </div>
     </section>
@@ -558,7 +575,11 @@ function renderHome() {
                             <div class="about-stat-label">Products</div>
                         </div>
                     </div>
-                    <a href="#" data-page="about" class="btn btn-primary">Read Our Story <i class="fas fa-arrow-right"></i></a>
+                <a href="#" data-page="about" class="btn btn-primary" data-specular
+                   data-sb-radius="999" data-sb-auto="true" data-sb-line-color="#ffffff"
+                   data-sb-base-color="#525252" data-sb-text-color="#f5f5f5"
+                   data-sb-intensity="1" data-sb-shine-size="10" data-sb-shine-fade="40"
+                   data-sb-thickness="1" data-sb-speed="0.35" data-sb-proximity="250">Read Our Story <i class="fas fa-arrow-right"></i></a>
                 </div>
             </div>
         </div>
@@ -578,10 +599,10 @@ function renderHome() {
     </section>`;
 }
 
-function renderProductCard(p, i = 0) {
+function renderProductCard(p, i = 0, electric = false) {
     const isWished = Store.isWishlisted(p.id);
     const prod = EditorState.data.products.find(x => x.id === p.id) || p;
-    return `
+    const card = `
     <div class="product-card reveal reveal-delay-${(i % 4) + 1}" data-id="${p.id}" tabindex="0" role="link" aria-label="View ${p.name}" onkeydown="if(event.key==='Enter'){event.preventDefault(); navigate('product-detail','${p.slug}');}">
         <div class="product-card-image">
             ${p.badge ? `<div class="product-card-badge">${p.badge}</div>` : ''}
@@ -613,10 +634,24 @@ function renderProductCard(p, i = 0) {
             </div>
         </div>
     </div>`;
+    if (electric) {
+        return electricBorderMarkup(card, {
+            color: 'var(--accent)', speed: 0.5, chaos: 0.1, thickness: 2,
+            radius: 16, displacement: 60, offset: 30, className: 'electric-featured'
+        });
+    }
+    return card;
+}
+
+function getHeroProductId() {
+    const prods = EditorState.data.products;
+    const hero = prods.find(x => x.badge === 'Hero Product');
+    return hero ? hero.id : (prods[0] ? prods[0].id : null);
 }
 
 function renderProducts() {
     const prods = EditorState.data.products;
+    const heroId = getHeroProductId();
     return `
     <div class="page-header">
         <div class="container">
@@ -649,7 +684,7 @@ function renderProducts() {
                 </div>
             </div>
             <div class="products-grid" id="productsGrid">
-                ${prods.map((p, i) => renderProductCard(p, i)).join('')}
+                ${prods.map((p, i) => renderProductCard(p, i, p.id === heroId)).join('')}
             </div>
         </div>
     </section>`;
@@ -660,10 +695,13 @@ function filterProducts(collection, el) {
     el.classList.add('active');
     const grid = document.getElementById('productsGrid');
     const prods = EditorState.data.products;
+    const heroId = getHeroProductId();
     const filtered = collection === 'all' ? prods : prods.filter(p => p.collection === collection);
-    grid.innerHTML = filtered.map((p, i) => renderProductCard(p, i)).join('');
+    grid.innerHTML = filtered.map((p, i) => renderProductCard(p, i, p.id === heroId)).join('');
     document.querySelector('.products-count').textContent = `${filtered.length} products`;
+    destroyElectricBorders();
     initRevealAnimations();
+    initElectricBorders();
 }
 
 function sortProducts(sortBy) {
@@ -674,8 +712,11 @@ function sortProducts(sortBy) {
         case 'rating': sorted.sort((a,b) => b.rating - a.rating); break;
     }
     const grid = document.getElementById('productsGrid');
-    grid.innerHTML = sorted.map((p, i) => renderProductCard(p, i)).join('');
+    const heroId = getHeroProductId();
+    grid.innerHTML = sorted.map((p, i) => renderProductCard(p, i, p.id === heroId)).join('');
+    destroyElectricBorders();
     initRevealAnimations();
+    initElectricBorders();
 }
 
 function renderProductDetail(slug) {
@@ -1173,6 +1214,7 @@ function renderContact() {
                         </div>
                     </div>
                 </div>
+                ${electricBorderMarkup(`
                 <div class="contact-form-card reveal reveal-delay-2">
                     <h3 style="font-size:1.2rem;font-weight:700;margin-bottom:24px;">Send us a Message</h3>
                     <form onsubmit="event.preventDefault(); showToast('Message sent! We\'ll get back to you soon.', 'success'); this.reset();">
@@ -1201,9 +1243,15 @@ function renderContact() {
                             <label class="form-label" for="cf_msg">Message</label>
                             <textarea class="form-input" id="cf_msg" name="message" rows="5" placeholder="How can we help?" required style="resize:vertical;"></textarea>
                         </div>
-                        <button type="submit" class="btn btn-primary btn-full">Send Message <i class="fas fa-paper-plane" aria-hidden="true"></i></button>
+                        <button type="submit" class="star-border-container star-full"
+                                style="--star-color:#ccff00;--star-speed:5s;--star-thickness:1px;--star-radius:20px;--star-face:var(--primary);">
+                            ${starBorderMarkup('Send Message <i class="fas fa-paper-plane" aria-hidden="true"></i>')}
+                        </button>
                     </form>
-                </div>
+                </div>`, {
+                    color: 'var(--accent)', speed: 0.5, chaos: 0.1, thickness: 2,
+                    radius: 16, displacement: 60, offset: 30
+                })}
             </div>
         </div>
     </section>`;
@@ -1257,6 +1305,14 @@ function renderDashboard() {
                     <div class="stat-card-value">${lowStock}</div>
                     <div class="stat-card-label">Low Stock Alerts</div>
                 </div>
+            </div>
+
+            <div class="dashboard-bento-wrap reveal">
+                <div class="chart-header" style="margin-bottom:20px;">
+                    <h3 class="chart-title">Workspace Insights</h3>
+                    <span style="font-size:0.8rem;color:var(--text-muted);">Hover to explore &nbsp;·&nbsp; Click a card to open</span>
+                </div>
+                ${renderMagicBento()}
             </div>
 
             <div class="chart-container reveal">
@@ -2814,6 +2870,1025 @@ function editorResetData() {
     EditorState.reset();
     showToast('Data reset to defaults', 'info');
     editorTab('export');
+}
+
+// ===== SPECULAR BUTTON (OGL WebGL) =====
+const OGL_MODULE_URL = 'https://cdn.jsdelivr.net/npm/ogl@1.0.11/+esm';
+let _OGL_NS = null;
+
+function getOGL() {
+    if (_OGL_NS) return Promise.resolve(_OGL_NS);
+    return import(OGL_MODULE_URL)
+        .then(m => { _OGL_NS = m; return m; })
+        .catch(err => { console.error('SpecularButton: failed to load OGL:', err); throw err; });
+}
+
+const SPECULAR_PAD = 20;
+
+const SPECULAR_VERT = `#version 300 es
+in vec2 position;
+void main() {
+  gl_Position = vec4(position, 0.0, 1.0);
+}
+`;
+
+const SPECULAR_FRAG = `#version 300 es
+precision highp float;
+
+uniform vec2 uCenter;
+uniform vec2 uHalfSize;
+uniform float uRadius;
+uniform float uAngle;
+uniform float uPx;
+uniform vec3 uLineColor;
+uniform vec3 uBaseColor;
+uniform float uIntensity;
+uniform float uShineSize;
+uniform float uShineFade;
+uniform float uThickness;
+uniform float uBaseWidth;
+
+out vec4 fragColor;
+
+float sdRoundedRect(vec2 p, vec2 b, float r) {
+  vec2 q = abs(p) - b + r;
+  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
+
+float shapeSDF(vec2 p) { return sdRoundedRect(p, uHalfSize, uRadius); }
+
+float gaussianLine(float d, float sigma) {
+  float x = d / (sigma + 1e-6);
+  float k = mix(1.0, 1.6, smoothstep(0.0, 1.5, x));
+  return exp(-k * x * x);
+}
+
+void main() {
+  vec2 p = gl_FragCoord.xy - uCenter;
+  float d = shapeSDF(p);
+  vec2 L = vec2(cos(uAngle), sin(uAngle));
+
+  // Dark base stroke hugging the edge for a sense of thickness
+  float base = (1.0 - smoothstep(0.0, uBaseWidth, abs(d))) * 0.45;
+
+  // Symmetric specular: the edges facing toward/away from the light both
+  // catch a streak. The angular window (size + fade) is measured with an
+  // elliptical normal so it varies continuously along straight edges.
+  vec2 nEll = normalize(p / (uHalfSize * uHalfSize) + 1e-6);
+  float phi = acos(clamp(abs(dot(nEll, L)), 0.0, 1.0));
+  float rim = 1.0 - smoothstep(uShineSize - uShineFade, uShineSize + uShineFade + 1e-4, phi);
+  float line = gaussianLine(d, uThickness);
+  float edgeClamp = 1.0 - smoothstep(0.5 * uPx, 3.0 * uPx, abs(d));
+  float hi = line * rim * edgeClamp * uIntensity;
+
+  vec3 col = uBaseColor * base + uLineColor * hi;
+  float a = clamp(base + hi, 0.0, 1.0);
+  fragColor = vec4(col, a);
+}
+`;
+
+function createSpecularButton(el) {
+    let cancelled = false;
+    let destroy = () => { cancelled = true; };
+
+    const readNum = (name, def) => {
+        const v = parseFloat(el.getAttribute(name));
+        return isNaN(v) ? def : v;
+    };
+    const readBool = (name, def) => (el.getAttribute(name) || '').toLowerCase() !== 'false';
+
+    const cfg = {
+        size: el.getAttribute('data-sb-size') || 'lg',
+        radius: readNum('data-sb-radius', 18),
+        tint: el.getAttribute('data-sb-tint') || '#ffffff',
+        tintOpacity: readNum('data-sb-tint-opacity', 0),
+        blur: readNum('data-sb-blur', 0),
+        textColor: el.getAttribute('data-sb-text-color') || '#f5f5f5',
+        lineColor: el.getAttribute('data-sb-line-color') || '#ffffff',
+        baseColor: el.getAttribute('data-sb-base-color') || '#525252',
+        intensity: readNum('data-sb-intensity', 1),
+        shineSize: readNum('data-sb-shine-size', 10),
+        shineFade: readNum('data-sb-shine-fade', 40),
+        thickness: readNum('data-sb-thickness', 1),
+        speed: readNum('data-sb-speed', 0.35),
+        followMouse: readBool('data-sb-follow', true),
+        proximity: readNum('data-sb-proximity', 250),
+        autoAnimate: (el.getAttribute('data-sb-auto') || el.getAttribute('data-sb-auto-animate') || 'true').toLowerCase() === 'true'
+    };
+
+    el.classList.add('specular-button', 'specular-button--' + cfg.size);
+    el.style.setProperty('--sb-radius', cfg.radius + 'px');
+    el.style.setProperty('--sb-tint', cfg.tint);
+    el.style.setProperty('--sb-tint-opacity', String(cfg.tintOpacity));
+    el.style.setProperty('--sb-blur', cfg.blur + 'px');
+    el.style.setProperty('--sb-text-color', cfg.textColor);
+
+    let fx = el.querySelector('.specular-button__fx');
+    if (!fx) {
+        fx = document.createElement('span');
+        fx.className = 'specular-button__fx';
+        fx.setAttribute('aria-hidden', 'true');
+        el.insertBefore(fx, el.firstChild);
+    }
+    if (!el.querySelector('.specular-button__label')) {
+        const label = document.createElement('span');
+        label.className = 'specular-button__label';
+        const nodes = Array.from(el.childNodes);
+        nodes.forEach(n => { if (n !== fx) label.appendChild(n); });
+        el.appendChild(label);
+    }
+
+    getOGL().then(OGL => {
+        if (cancelled || !el.isConnected) return;
+        const { Renderer, Program, Mesh, Triangle, Color } = OGL;
+        const dpr = window.devicePixelRatio || 1;
+
+        let renderer, gl, program, geometry, mesh, ro;
+        let raf = 0;
+        const sizeRef = { w: 1, h: 1 };
+        const lineC = new Color();
+        const baseC = new Color();
+        let pointerAngle = null;
+        let proximityT = 0;
+
+        try {
+            renderer = new Renderer({ alpha: true, premultipliedAlpha: true, antialias: true, dpr });
+            gl = renderer.gl;
+            gl.clearColor(0, 0, 0, 0);
+            gl.enable(gl.BLEND);
+            gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+
+            geometry = new Triangle(gl);
+            if (geometry.attributes.uv) delete geometry.attributes.uv;
+
+            program = new Program(gl, {
+                vertex: SPECULAR_VERT,
+                fragment: SPECULAR_FRAG,
+                uniforms: {
+                    uCenter: { value: [0, 0] },
+                    uHalfSize: { value: [1, 1] },
+                    uRadius: { value: 0 },
+                    uAngle: { value: 2.4 },
+                    uPx: { value: dpr },
+                    uLineColor: { value: [1, 1, 1] },
+                    uBaseColor: { value: [0.32, 0.32, 0.32] },
+                    uIntensity: { value: 1 },
+                    uShineSize: { value: 0.17 },
+                    uShineFade: { value: 0.7 },
+                    uThickness: { value: 1 },
+                    uBaseWidth: { value: dpr }
+                }
+            });
+
+            mesh = new Mesh(gl, { geometry, program });
+            fx.appendChild(gl.canvas);
+
+            const resize = () => {
+                const rect = el.getBoundingClientRect();
+                const w = rect.width;
+                const h = rect.height;
+                sizeRef.w = w;
+                sizeRef.h = h;
+                renderer.setSize(w + SPECULAR_PAD * 2, h + SPECULAR_PAD * 2);
+                program.uniforms.uCenter.value = [(SPECULAR_PAD + w / 2) * dpr, (SPECULAR_PAD + h / 2) * dpr];
+                program.uniforms.uHalfSize.value = [(w / 2) * dpr, (h / 2) * dpr];
+            };
+            ro = new ResizeObserver(resize);
+            ro.observe(el);
+            resize();
+
+            const onPointerMove = e => {
+                const rect = el.getBoundingClientRect();
+                const cx = rect.left + rect.width / 2;
+                const cy = rect.top + rect.height / 2;
+                const dx = Math.max(rect.left - e.clientX, 0, e.clientX - rect.right);
+                const dy = Math.max(rect.top - e.clientY, 0, e.clientY - rect.bottom);
+                const dist = Math.hypot(dx, dy);
+                if (dist === 0) {
+                    const nx = (e.clientX - cx) / (rect.width / 2);
+                    const ny = (cy - e.clientY) / (rect.height / 2);
+                    pointerAngle = Math.atan2(2 / rect.height, -2 / rect.width) + nx * 0.3 + ny * 0.15;
+                } else {
+                    pointerAngle = Math.atan2(cy - e.clientY, e.clientX - cx);
+                }
+                const t = Math.max(0, 1 - dist / Math.max(cfg.proximity, 1));
+                proximityT = t * t * (3 - 2 * t);
+            };
+            window.addEventListener('pointermove', onPointerMove);
+
+            let angle = 2.4;
+            let idleAngle = 2.4;
+            let bright = 0;
+            let last = performance.now();
+
+            const update = now => {
+                raf = requestAnimationFrame(update);
+                const dt = Math.min((now - last) / 1000, 0.05);
+                last = now;
+                const p = cfg;
+
+                idleAngle += p.speed * dt;
+                const steer = p.followMouse && pointerAngle != null && (!p.autoAnimate || proximityT > 0);
+                const target = steer ? pointerAngle : idleAngle;
+                const diff = ((target - angle + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+                angle += diff * (1 - Math.exp(-dt * 7));
+
+                const brightTarget = p.autoAnimate ? 1 : proximityT;
+                bright += (brightTarget - bright) * (1 - Math.exp(-dt * 8));
+
+                lineC.set(p.lineColor);
+                baseC.set(p.baseColor);
+                program.uniforms.uAngle.value = angle;
+                program.uniforms.uRadius.value = Math.min(p.radius, Math.min(sizeRef.w, sizeRef.h) / 2) * dpr;
+                program.uniforms.uLineColor.value = [lineC.r, lineC.g, lineC.b];
+                program.uniforms.uBaseColor.value = [baseC.r, baseC.g, baseC.b];
+                program.uniforms.uIntensity.value = p.intensity * bright;
+                program.uniforms.uShineSize.value = (p.shineSize * Math.PI) / 180;
+                program.uniforms.uShineFade.value = (p.shineFade * Math.PI) / 180;
+                program.uniforms.uThickness.value = p.thickness * dpr;
+                renderer.render({ scene: mesh });
+            };
+            raf = requestAnimationFrame(update);
+
+            el.classList.add('specular-button--active');
+            destroy = () => {
+                cancelled = true;
+                if (raf) cancelAnimationFrame(raf);
+                if (ro) ro.disconnect();
+                window.removeEventListener('pointermove', onPointerMove);
+                if (gl && gl.canvas && gl.canvas.parentNode === fx) fx.removeChild(gl.canvas);
+                if (gl && gl.getExtension) gl.getExtension('WEBGL_lose_context')?.loseContext();
+            };
+        } catch (err) {
+            console.error('SpecularButton: init failed for', el, err);
+        }
+    });
+
+    return () => destroy();
+}
+
+const specularInstances = new Map();
+
+function initSpecularButtons() {
+    document.querySelectorAll('[data-specular]').forEach(el => {
+        if (specularInstances.has(el)) return;
+        specularInstances.set(el, createSpecularButton(el));
+    });
+}
+
+function destroySpecularButtons() {
+    specularInstances.forEach(destroy => {
+        try { destroy(); } catch (e) { /* noop */ }
+    });
+    specularInstances.clear();
+}
+
+// ===== MAGIC BENTO (GSAP) =====
+const MAGIC_BENTO = {
+    textAutoHide: true,
+    enableStars: true,
+    enableSpotlight: true,
+    enableBorderGlow: true,
+    enableTilt: false,
+    enableMagnetism: false,
+    clickEffect: true,
+    spotlightRadius: 280,
+    particleCount: 12,
+    glowColor: '204, 255, 0',
+    disableAnimations: false
+};
+
+function bentoCardData() {
+    const totalRevenue = 156780;
+    const totalOrders = 234;
+    const totalCustomers = 1892;
+    const lowStock = PRODUCTS.filter(p => p.stock < 50).length;
+    return [
+        { icon: 'fa-chart-line', title: 'Analytics', description: 'Track user behavior & live trends', label: 'Insights', page: null },
+        { icon: 'fa-shopping-bag', title: 'Orders', description: totalOrders + ' orders to manage & fulfill', label: 'Sales', page: 'orders' },
+        { icon: 'fa-boxes', title: 'Inventory', description: lowStock + ' low stock alerts right now', label: 'Stock', page: 'inventory' },
+        { icon: 'fa-users', title: 'Customers', description: (totalCustomers / 1000).toFixed(1) + 'K happy customers', label: 'Audience', page: 'customer' },
+        { icon: 'fa-dollar-sign', title: 'Revenue', description: formatRs(totalRevenue) + ' total revenue', label: 'Money', page: null },
+        { icon: 'fa-palette', title: 'Store Editor', description: 'Customize your store design & content', label: 'Studio', page: 'editor' }
+    ];
+}
+
+function renderMagicBento() {
+    const cards = bentoCardData();
+    return `
+    <div class="magic-bento">
+        <div class="card-grid bento-section" id="magicBentoGrid">
+            ${cards.map(c => `
+                <div class="magic-bento-card magic-bento-card--text-autohide magic-bento-card--border-glow"
+                     ${c.page ? `data-page="${c.page}"` : ''}>
+                    <div class="magic-bento-card__header">
+                        <div class="magic-bento-card__label"><i class="fas ${c.icon}"></i> ${c.label}</div>
+                    </div>
+                    <div class="magic-bento-card__content">
+                        <h2 class="magic-bento-card__title">${c.title}</h2>
+                        <p class="magic-bento-card__description">${c.description}</p>
+                    </div>
+                </div>
+            `).join('')}
+        </div>
+    </div>`;
+}
+
+function createParticleElement(x, y, color) {
+    const el = document.createElement('div');
+    el.className = 'particle';
+    el.style.cssText = `position:absolute;width:4px;height:4px;border-radius:50%;background:rgba(${color},1);box-shadow:0 0 6px rgba(${color},0.6);pointer-events:none;z-index:100;left:${x}px;top:${y}px;`;
+    return el;
+}
+
+function calculateSpotlightValues(radius) {
+    return { proximity: radius * 0.5, fadeDistance: radius * 0.75 };
+}
+
+function updateCardGlowProperties(card, mouseX, mouseY, glow, radius) {
+    const rect = card.getBoundingClientRect();
+    const relativeX = ((mouseX - rect.left) / rect.width) * 100;
+    const relativeY = ((mouseY - rect.top) / rect.height) * 100;
+    card.style.setProperty('--glow-x', relativeX + '%');
+    card.style.setProperty('--glow-y', relativeY + '%');
+    card.style.setProperty('--glow-intensity', glow.toString());
+    card.style.setProperty('--glow-radius', radius + 'px');
+}
+
+function initBentoParticleCard(card, cfg) {
+    let isHovered = false;
+    let initialized = false;
+    let memoized = [];
+    const timeouts = [];
+    const particles = [];
+
+    const initializeParticles = () => {
+        if (initialized) return;
+        const rect = card.getBoundingClientRect();
+        memoized = Array.from({ length: cfg.particleCount }, () =>
+            createParticleElement(Math.random() * rect.width, Math.random() * rect.height, cfg.glowColor)
+        );
+        initialized = true;
+    };
+
+    const clearAllParticles = () => {
+        timeouts.forEach(clearTimeout);
+        timeouts.length = 0;
+        particles.forEach(particle => {
+            gsap.to(particle, {
+                scale: 0, opacity: 0, duration: 0.3, ease: 'back.in(1.7)',
+                onComplete: () => { if (particle.parentNode) particle.parentNode.removeChild(particle); }
+            });
+        });
+        particles.length = 0;
+    };
+
+    const animateParticles = () => {
+        if (!isHovered || !card.isConnected) return;
+        if (!initialized) initializeParticles();
+        memoized.forEach((particle, index) => {
+            const timeoutId = setTimeout(() => {
+                if (!isHovered || !card.isConnected) return;
+                const clone = particle.cloneNode(true);
+                card.appendChild(clone);
+                particles.push(clone);
+                gsap.fromTo(clone, { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: 'back.out(1.7)' });
+                gsap.to(clone, {
+                    x: (Math.random() - 0.5) * 100, y: (Math.random() - 0.5) * 100,
+                    rotation: Math.random() * 360, duration: 2 + Math.random() * 2,
+                    ease: 'none', repeat: -1, yoyo: true
+                });
+                gsap.to(clone, { opacity: 0.3, duration: 1.5, ease: 'power2.inOut', repeat: -1, yoyo: true });
+            }, index * 100);
+            timeouts.push(timeoutId);
+        });
+    };
+
+    const onEnter = () => { isHovered = true; animateParticles(); };
+    const onLeave = () => { isHovered = false; clearAllParticles(); };
+
+    const onClick = e => {
+        if (!cfg.clickEffect) return;
+        const rect = card.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const maxDistance = Math.max(
+            Math.hypot(x, y),
+            Math.hypot(x - rect.width, y),
+            Math.hypot(x, y - rect.height),
+            Math.hypot(x - rect.width, y - rect.height)
+        );
+        const ripple = document.createElement('div');
+        ripple.style.cssText = `position:absolute;width:${maxDistance * 2}px;height:${maxDistance * 2}px;border-radius:50%;background:radial-gradient(circle, rgba(${cfg.glowColor},0.4) 0%, rgba(${cfg.glowColor},0.2) 30%, transparent 70%);left:${x - maxDistance}px;top:${y - maxDistance}px;pointer-events:none;z-index:1000;`;
+        card.appendChild(ripple);
+        gsap.fromTo(ripple, { scale: 0, opacity: 1 }, {
+            scale: 1, opacity: 0, duration: 0.8, ease: 'power2.out',
+            onComplete: () => ripple.remove()
+        });
+    };
+
+    card.addEventListener('mouseenter', onEnter);
+    card.addEventListener('mouseleave', onLeave);
+    card.addEventListener('click', onClick);
+
+    return () => {
+        isHovered = false;
+        card.removeEventListener('mouseenter', onEnter);
+        card.removeEventListener('mouseleave', onLeave);
+        card.removeEventListener('click', onClick);
+        clearAllParticles();
+    };
+}
+
+function initBentoSpotlight(grid, cfg) {
+    if (!cfg.enableSpotlight || window.innerWidth <= 768) return () => {};
+    const spotlight = document.createElement('div');
+    spotlight.className = 'global-spotlight';
+    spotlight.style.cssText = `position:fixed;width:800px;height:800px;border-radius:50%;pointer-events:none;background:radial-gradient(circle, rgba(${cfg.glowColor},0.15) 0%, rgba(${cfg.glowColor},0.08) 15%, rgba(${cfg.glowColor},0.04) 25%, rgba(${cfg.glowColor},0.02) 40%, rgba(${cfg.glowColor},0.01) 65%, transparent 70%);z-index:200;opacity:0;transform:translate(-50%,-50%);mix-blend-mode:screen;`;
+    document.body.appendChild(spotlight);
+
+    const { proximity, fadeDistance } = calculateSpotlightValues(cfg.spotlightRadius);
+
+    const handleMouseMove = e => {
+        const section = grid.closest('.bento-section');
+        const rect = section ? section.getBoundingClientRect() : null;
+        const mouseInside = rect && e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
+        const cards = grid.querySelectorAll('.magic-bento-card');
+
+        if (!mouseInside) {
+            gsap.to(spotlight, { opacity: 0, duration: 0.3, ease: 'power2.out' });
+            cards.forEach(card => card.style.setProperty('--glow-intensity', '0'));
+            return;
+        }
+
+        let minDistance = Infinity;
+        cards.forEach(card => {
+            const cardRect = card.getBoundingClientRect();
+            const centerX = cardRect.left + cardRect.width / 2;
+            const centerY = cardRect.top + cardRect.height / 2;
+            const distance = Math.hypot(e.clientX - centerX, e.clientY - centerY) - Math.max(cardRect.width, cardRect.height) / 2;
+            const effectiveDistance = Math.max(0, distance);
+            minDistance = Math.min(minDistance, effectiveDistance);
+
+            let glowIntensity = 0;
+            if (effectiveDistance <= proximity) glowIntensity = 1;
+            else if (effectiveDistance <= fadeDistance) glowIntensity = (fadeDistance - effectiveDistance) / (fadeDistance - proximity);
+
+            updateCardGlowProperties(card, e.clientX, e.clientY, glowIntensity, cfg.spotlightRadius);
+        });
+
+        gsap.to(spotlight, { left: e.clientX, top: e.clientY, duration: 0.1, ease: 'power2.out' });
+        const targetOpacity = minDistance <= proximity ? 0.8
+            : minDistance <= fadeDistance ? ((fadeDistance - minDistance) / (fadeDistance - proximity)) * 0.8 : 0;
+        gsap.to(spotlight, { opacity: targetOpacity, duration: targetOpacity > 0 ? 0.2 : 0.5, ease: 'power2.out' });
+    };
+
+    document.addEventListener('mousemove', handleMouseMove);
+
+    return () => {
+        document.removeEventListener('mousemove', handleMouseMove);
+        if (spotlight.parentNode) spotlight.parentNode.removeChild(spotlight);
+    };
+}
+
+let magicBentoCleanups = [];
+
+function initMagicBento() {
+    const grid = document.getElementById('magicBentoGrid');
+    if (!grid || typeof gsap === 'undefined') return;
+    destroyMagicBento();
+    const cfg = MAGIC_BENTO;
+    const shouldDisable = cfg.disableAnimations || window.innerWidth <= 768;
+
+    grid.querySelectorAll('.magic-bento-card').forEach(card => {
+        if (!shouldDisable) {
+            magicBentoCleanups.push(initBentoParticleCard(card, cfg));
+        } else {
+            card.style.setProperty('--glow-intensity', '0');
+        }
+    });
+    if (!shouldDisable) magicBentoCleanups.push(initBentoSpotlight(grid, cfg));
+}
+
+function destroyMagicBento() {
+    magicBentoCleanups.forEach(fn => { try { fn(); } catch (e) { /* noop */ } });
+    magicBentoCleanups = [];
+}
+
+// ===== GRAINIENT (OGL WebGL) =====
+const GRAINIENT_VERT = `#version 300 es
+in vec2 position;
+void main() {
+  gl_Position = vec4(position, 0.0, 1.0);
+}
+`;
+
+const GRAINIENT_FRAG = `#version 300 es
+precision highp float;
+uniform vec2 iResolution;
+uniform float iTime;
+uniform float uTimeSpeed;
+uniform float uColorBalance;
+uniform float uWarpStrength;
+uniform float uWarpFrequency;
+uniform float uWarpSpeed;
+uniform float uWarpAmplitude;
+uniform float uBlendAngle;
+uniform float uBlendSoftness;
+uniform float uRotationAmount;
+uniform float uNoiseScale;
+uniform float uGrainAmount;
+uniform float uGrainScale;
+uniform float uGrainAnimated;
+uniform float uContrast;
+uniform float uGamma;
+uniform float uSaturation;
+uniform vec2 uCenterOffset;
+uniform float uZoom;
+uniform vec3 uColor1;
+uniform vec3 uColor2;
+uniform vec3 uColor3;
+out vec4 fragColor;
+#define S(a,b,t) smoothstep(a,b,t)
+mat2 Rot(float a){float s=sin(a),c=cos(a);return mat2(c,-s,s,c);}
+vec2 hash(vec2 p){p=vec2(dot(p,vec2(2127.1,81.17)),dot(p,vec2(1269.5,283.37)));return fract(sin(p)*43758.5453);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*(3.0-2.0*f);float n=mix(mix(dot(-1.0+2.0*hash(i+vec2(0.0,0.0)),f-vec2(0.0,0.0)),dot(-1.0+2.0*hash(i+vec2(1.0,0.0)),f-vec2(1.0,0.0)),u.x),mix(dot(-1.0+2.0*hash(i+vec2(0.0,1.0)),f-vec2(0.0,1.0)),dot(-1.0+2.0*hash(i+vec2(1.0,1.0)),f-vec2(1.0,1.0)),u.x),u.y);return 0.5+0.5*n;}
+void mainImage(out vec4 o, vec2 C){
+  float t=iTime*uTimeSpeed;
+  vec2 uv=C/iResolution.xy;
+  float ratio=iResolution.x/iResolution.y;
+  vec2 tuv=uv-0.5+uCenterOffset;
+  tuv/=max(uZoom,0.001);
+
+  float degree=noise(vec2(t*0.1,tuv.x*tuv.y)*uNoiseScale);
+  tuv.y*=1.0/ratio;
+  tuv*=Rot(radians((degree-0.5)*uRotationAmount+180.0));
+  tuv.y*=ratio;
+
+  float frequency=uWarpFrequency;
+  float ws=max(uWarpStrength,0.001);
+  float amplitude=uWarpAmplitude/ws;
+  float warpTime=t*uWarpSpeed;
+  tuv.x+=sin(tuv.y*frequency+warpTime)/amplitude;
+  tuv.y+=sin(tuv.x*(frequency*1.5)+warpTime)/(amplitude*0.5);
+
+  vec3 colLav=uColor1;
+  vec3 colOrg=uColor2;
+  vec3 colDark=uColor3;
+  float b=uColorBalance;
+  float s=max(uBlendSoftness,0.0);
+  mat2 blendRot=Rot(radians(uBlendAngle));
+  float blendX=(tuv*blendRot).x;
+  float edge0=-0.3-b-s;
+  float edge1=0.2-b+s;
+  float v0=0.5-b+s;
+  float v1=-0.3-b-s;
+  vec3 layer1=mix(colDark,colOrg,S(edge0,edge1,blendX));
+  vec3 layer2=mix(colOrg,colLav,S(edge0,edge1,blendX));
+  vec3 col=mix(layer1,layer2,S(v0,v1,tuv.y));
+
+  vec2 grainUv=uv*max(uGrainScale,0.001);
+  if(uGrainAnimated>0.5){grainUv+=vec2(iTime*0.05);}
+  float grain=fract(sin(dot(grainUv,vec2(12.9898,78.233)))*43758.5453);
+  col+=(grain-0.5)*uGrainAmount;
+
+  col=(col-0.5)*uContrast+0.5;
+  float luma=dot(col,vec3(0.2126,0.7152,0.0722));
+  col=mix(vec3(luma),col,uSaturation);
+  col=pow(max(col,0.0),vec3(1.0/max(uGamma,0.001)));
+  col=clamp(col,0.0,1.0);
+
+  o=vec4(col,1.0);
+}
+void main(){
+  vec4 o=vec4(0.0);
+  mainImage(o,gl_FragCoord.xy);
+  fragColor=o;
+}
+`;
+
+const GRAINIENT_DEFAULTS = {
+    timeSpeed: 0.25, colorBalance: 0, warpStrength: 1, warpFrequency: 5, warpSpeed: 2,
+    warpAmplitude: 50, blendAngle: 0, blendSoftness: 0.05, rotationAmount: 500,
+    noiseScale: 2, grainAmount: 0.1, grainScale: 2, grainAnimated: false,
+    contrast: 1.5, gamma: 1, saturation: 1, centerX: 0, centerY: 0, zoom: 0.9,
+    color1: '#ccff00', color2: '#0f7a3d', color3: '#00331a'
+};
+
+function hexToRgb(hex) {
+    const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+    if (!m) return [1, 1, 1];
+    return [parseInt(m[1], 16) / 255, parseInt(m[2], 16) / 255, parseInt(m[3], 16) / 255];
+}
+
+function createGrainient(container, opts) {
+    let cancelled = false;
+    let destroy = () => { cancelled = true; };
+
+    getOGL().then(OGL => {
+        if (cancelled || !container.isConnected) return;
+        const { Renderer, Program, Mesh, Triangle } = OGL;
+
+        try {
+            const renderer = new Renderer({
+                webgl: 2, alpha: true, antialias: false,
+                dpr: Math.min(window.devicePixelRatio || 1, 2)
+            });
+            const gl = renderer.gl;
+            const canvas = gl.canvas;
+            canvas.style.width = '100%';
+            canvas.style.height = '100%';
+            canvas.style.display = 'block';
+            container.appendChild(canvas);
+
+            const geometry = new Triangle(gl);
+            const program = new Program(gl, {
+                vertex: GRAINIENT_VERT,
+                fragment: GRAINIENT_FRAG,
+                uniforms: {
+                    iTime:           { value: 0 },
+                    iResolution:     { value: new Float32Array([1, 1]) },
+                    uTimeSpeed:      { value: opts.timeSpeed },
+                    uColorBalance:   { value: opts.colorBalance },
+                    uWarpStrength:   { value: opts.warpStrength },
+                    uWarpFrequency:  { value: opts.warpFrequency },
+                    uWarpSpeed:      { value: opts.warpSpeed },
+                    uWarpAmplitude:  { value: opts.warpAmplitude },
+                    uBlendAngle:     { value: opts.blendAngle },
+                    uBlendSoftness:  { value: opts.blendSoftness },
+                    uRotationAmount: { value: opts.rotationAmount },
+                    uNoiseScale:     { value: opts.noiseScale },
+                    uGrainAmount:    { value: opts.grainAmount },
+                    uGrainScale:     { value: opts.grainScale },
+                    uGrainAnimated:  { value: opts.grainAnimated ? 1 : 0 },
+                    uContrast:       { value: opts.contrast },
+                    uGamma:          { value: opts.gamma },
+                    uSaturation:     { value: opts.saturation },
+                    uCenterOffset:   { value: new Float32Array([opts.centerX, opts.centerY]) },
+                    uZoom:           { value: opts.zoom },
+                    uColor1:         { value: new Float32Array(hexToRgb(opts.color1)) },
+                    uColor2:         { value: new Float32Array(hexToRgb(opts.color2)) },
+                    uColor3:         { value: new Float32Array(hexToRgb(opts.color3)) }
+                }
+            });
+
+            const mesh = new Mesh(gl, { geometry, program });
+
+            const setSize = () => {
+                const rect = container.getBoundingClientRect();
+                const w = Math.max(1, Math.floor(rect.width));
+                const h = Math.max(1, Math.floor(rect.height));
+                renderer.setSize(w, h);
+                const res = program.uniforms.iResolution.value;
+                res[0] = gl.drawingBufferWidth;
+                res[1] = gl.drawingBufferHeight;
+                renderer.render({ scene: mesh });
+            };
+
+            const ro = new ResizeObserver(setSize);
+            ro.observe(container);
+            setSize();
+
+            let raf = 0;
+            let isVisible = true;
+            let isPageVisible = !document.hidden;
+            const t0 = performance.now();
+
+            const loop = t => {
+                program.uniforms.iTime.value = (t - t0) * 0.001;
+                renderer.render({ scene: mesh });
+                raf = requestAnimationFrame(loop);
+            };
+            const tryStart = () => { if (isVisible && isPageVisible && raf === 0) raf = requestAnimationFrame(loop); };
+            const tryStop = () => { if (raf !== 0) { cancelAnimationFrame(raf); raf = 0; } };
+
+            const io = new IntersectionObserver(([entry]) => {
+                isVisible = entry.isIntersecting;
+                isVisible ? tryStart() : tryStop();
+            }, { threshold: 0 });
+            io.observe(container);
+
+            const onVisibility = () => {
+                isPageVisible = !document.hidden;
+                isPageVisible ? tryStart() : tryStop();
+            };
+            document.addEventListener('visibilitychange', onVisibility);
+
+            tryStart();
+            container.classList.add('grainient-active');
+
+            destroy = () => {
+                cancelled = true;
+                tryStop();
+                ro.disconnect();
+                io.disconnect();
+                document.removeEventListener('visibilitychange', onVisibility);
+                if (canvas.parentNode === container) container.removeChild(canvas);
+                if (gl && gl.getExtension) gl.getExtension('WEBGL_lose_context')?.loseContext();
+            };
+        } catch (err) {
+            console.error('Grainient: init failed for', container, err);
+        }
+    });
+
+    return () => destroy();
+}
+
+const grainientInstances = new Map();
+
+function initGrainients() {
+    document.querySelectorAll('[data-grainient]').forEach(el => {
+        if (grainientInstances.has(el)) return;
+        grainientInstances.set(el, createGrainient(el, GRAINIENT_DEFAULTS));
+    });
+}
+
+function destroyGrainients() {
+    grainientInstances.forEach(destroy => {
+        try { destroy(); } catch (e) { /* noop */ }
+    });
+    grainientInstances.clear();
+}
+
+// ===== ELECTRIC BORDER (canvas 2D) =====
+function electricBorderMarkup(inner, opts = {}) {
+    const color = opts.color || '#ccff00';
+    const speed = opts.speed != null ? opts.speed : 0.5;
+    const chaos = opts.chaos != null ? opts.chaos : 0.1;
+    const thickness = opts.thickness != null ? opts.thickness : 2;
+    const radius = opts.radius != null ? opts.radius : 16;
+    const displacement = opts.displacement != null ? opts.displacement : 60;
+    const offset = opts.offset != null ? opts.offset : 30;
+    const cls = opts.className ? ` ${opts.className}` : '';
+    return `
+    <div class="electric-border${cls}" data-electric-border
+         data-eb-color="${color}" data-eb-speed="${speed}" data-eb-chaos="${chaos}"
+         data-eb-thickness="${thickness}" data-eb-radius="${radius}"
+         data-eb-displacement="${displacement}" data-eb-offset="${offset}"
+         style="--electric-border-color:${color};border-radius:${radius}px;">
+        <div class="eb-canvas-container">
+            <canvas class="eb-canvas" width="1" height="1"></canvas>
+        </div>
+        <div class="eb-layers">
+            <div class="eb-glow-1"></div>
+            <div class="eb-glow-2"></div>
+            <div class="eb-background-glow"></div>
+        </div>
+        <div class="eb-content">${inner}</div>
+    </div>`;
+}
+
+function createElectricBorder(el) {
+    const canvas = el.querySelector('.eb-canvas');
+    if (!canvas) return () => {};
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return () => {};
+
+    const resolveCssColor = color => {
+        if (typeof color !== 'string' || !color.includes('var(')) return color;
+        const probe = document.createElement('div');
+        probe.style.color = color;
+        probe.style.position = 'fixed';
+        probe.style.opacity = '0';
+        probe.style.pointerEvents = 'none';
+        document.body.appendChild(probe);
+        const resolved = getComputedStyle(probe).color;
+        probe.remove();
+        return resolved;
+    };
+
+    const cfg = {
+        color: resolveCssColor(el.dataset.ebColor || '#ccff00'),
+        speed: parseFloat(el.dataset.ebSpeed || 0.5),
+        chaos: parseFloat(el.dataset.ebChaos || 0.1),
+        thickness: parseFloat(el.dataset.ebThickness || 2),
+        borderRadius: parseFloat(el.dataset.ebRadius || 16),
+        displacement: parseFloat(el.dataset.ebDisplacement || 60),
+        borderOffset: parseFloat(el.dataset.ebOffset || 30)
+    };
+
+    const octaves = 10;
+    const lacunarity = 1.6;
+    const gain = 0.7;
+    const frequency = 10;
+    const baseFlatness = 0;
+
+    const random = x => (Math.sin(x * 12.9898) * 43758.5453) % 1;
+
+    const noise2D = (x, y) => {
+        const i = Math.floor(x);
+        const j = Math.floor(y);
+        const fx = x - i;
+        const fy = y - j;
+        const a = random(i + j * 57);
+        const b = random(i + 1 + j * 57);
+        const c = random(i + (j + 1) * 57);
+        const d = random(i + 1 + (j + 1) * 57);
+        const ux = fx * fx * (3.0 - 2.0 * fx);
+        const uy = fy * fy * (3.0 - 2.0 * fy);
+        return a * (1 - ux) * (1 - uy) + b * ux * (1 - uy) + c * (1 - ux) * uy + d * ux * uy;
+    };
+
+    const octavedNoise = (x, octv, lac, gn, baseAmplitude, baseFrequency, time, seed, baseFlat) => {
+        let y = 0;
+        let amplitude = baseAmplitude;
+        let freq = baseFrequency;
+        for (let i = 0; i < octv; i++) {
+            let octaveAmplitude = amplitude;
+            if (i === 0) octaveAmplitude *= baseFlat;
+            y += octaveAmplitude * noise2D(freq * x + seed * 100, time * freq * 0.3);
+            freq *= lac;
+            amplitude *= gn;
+        }
+        return y;
+    };
+
+    const getCornerPoint = (centerX, centerY, radius, startAngle, arcLength, progress) => {
+        const angle = startAngle + progress * arcLength;
+        return { x: centerX + radius * Math.cos(angle), y: centerY + radius * Math.sin(angle) };
+    };
+
+    const getRoundedRectPoint = (t, left, top, w, h, radius) => {
+        const straightWidth = w - 2 * radius;
+        const straightHeight = h - 2 * radius;
+        const cornerArc = (Math.PI * radius) / 2;
+        const totalPerimeter = 2 * straightWidth + 2 * straightHeight + 4 * cornerArc;
+        const distance = t * totalPerimeter;
+        let accumulated = 0;
+
+        if (distance <= accumulated + straightWidth) {
+            const progress = (distance - accumulated) / straightWidth;
+            return { x: left + radius + progress * straightWidth, y: top };
+        }
+        accumulated += straightWidth;
+
+        if (distance <= accumulated + cornerArc) {
+            const progress = (distance - accumulated) / cornerArc;
+            return getCornerPoint(left + w - radius, top + radius, radius, -Math.PI / 2, Math.PI / 2, progress);
+        }
+        accumulated += cornerArc;
+
+        if (distance <= accumulated + straightHeight) {
+            const progress = (distance - accumulated) / straightHeight;
+            return { x: left + w, y: top + radius + progress * straightHeight };
+        }
+        accumulated += straightHeight;
+
+        if (distance <= accumulated + cornerArc) {
+            const progress = (distance - accumulated) / cornerArc;
+            return getCornerPoint(left + w - radius, top + h - radius, radius, 0, Math.PI / 2, progress);
+        }
+        accumulated += cornerArc;
+
+        if (distance <= accumulated + straightWidth) {
+            const progress = (distance - accumulated) / straightWidth;
+            return { x: left + w - radius - progress * straightWidth, y: top + h };
+        }
+        accumulated += straightWidth;
+
+        if (distance <= accumulated + cornerArc) {
+            const progress = (distance - accumulated) / cornerArc;
+            return getCornerPoint(left + radius, top + h - radius, radius, Math.PI / 2, Math.PI / 2, progress);
+        }
+        accumulated += cornerArc;
+
+        if (distance <= accumulated + straightHeight) {
+            const progress = (distance - accumulated) / straightHeight;
+            return { x: left, y: top + h - radius - progress * straightHeight };
+        }
+        accumulated += straightHeight;
+
+        const progress = (distance - accumulated) / cornerArc;
+        return getCornerPoint(left + radius, top + radius, radius, Math.PI, Math.PI / 2, progress);
+    };
+
+    let raf = 0;
+    let time = 0;
+    let lastFrameTime = 0;
+    let width = 0;
+    let height = 0;
+    let lastDpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    const updateSize = () => {
+        const rect = el.getBoundingClientRect();
+        const w = rect.width + cfg.borderOffset * 2;
+        const h = rect.height + cfg.borderOffset * 2;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(1, Math.floor(w * dpr));
+        canvas.height = Math.max(1, Math.floor(h * dpr));
+        canvas.style.width = `${w}px`;
+        canvas.style.height = `${h}px`;
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.scale(dpr, dpr);
+        lastDpr = dpr;
+        return { width: w, height: h };
+    };
+
+    const draw = currentTime => {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        if (dpr !== lastDpr) { lastDpr = dpr; const s = updateSize(); width = s.width; height = s.height; }
+
+        const deltaTime = (currentTime - lastFrameTime) / 1000;
+        time += deltaTime * cfg.speed;
+        lastFrameTime = currentTime;
+
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.scale(dpr, dpr);
+
+        ctx.strokeStyle = cfg.color;
+        ctx.lineWidth = cfg.thickness;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        const scale = cfg.displacement;
+        const left = cfg.borderOffset;
+        const top = cfg.borderOffset;
+        const borderWidth = width - 2 * cfg.borderOffset;
+        const borderHeight = height - 2 * cfg.borderOffset;
+        const maxRadius = Math.min(borderWidth, borderHeight) / 2;
+        const radius = Math.min(cfg.borderRadius, maxRadius);
+
+        const approximatePerimeter = 2 * (borderWidth + borderHeight) + 2 * Math.PI * radius;
+        const sampleCount = Math.floor(approximatePerimeter / 2);
+
+        ctx.beginPath();
+        for (let i = 0; i <= sampleCount; i++) {
+            const progress = i / sampleCount;
+            const point = getRoundedRectPoint(progress, left, top, borderWidth, borderHeight, radius);
+            const xNoise = octavedNoise(progress * 8, octaves, lacunarity, gain, cfg.chaos, frequency, time, 0, baseFlatness);
+            const yNoise = octavedNoise(progress * 8, octaves, lacunarity, gain, cfg.chaos, frequency, time, 1, baseFlatness);
+            const displacedX = point.x + xNoise * scale;
+            const displacedY = point.y + yNoise * scale;
+            if (i === 0) ctx.moveTo(displacedX, displacedY);
+            else ctx.lineTo(displacedX, displacedY);
+        }
+        ctx.closePath();
+        ctx.stroke();
+
+        raf = requestAnimationFrame(draw);
+    };
+
+    const size = updateSize();
+    width = size.width;
+    height = size.height;
+
+    const ro = new ResizeObserver(() => {
+        const s = updateSize();
+        width = s.width;
+        height = s.height;
+    });
+    ro.observe(el);
+
+    let isVisible = true;
+    let isPageVisible = !document.hidden;
+    const tryStart = () => { if (isVisible && isPageVisible && raf === 0) raf = requestAnimationFrame(draw); };
+    const tryStop = () => { if (raf !== 0) { cancelAnimationFrame(raf); raf = 0; } };
+
+    const io = new IntersectionObserver(([entry]) => {
+        isVisible = entry.isIntersecting;
+        isVisible ? tryStart() : tryStop();
+    }, { threshold: 0 });
+    io.observe(el);
+
+    const onVisibility = () => {
+        isPageVisible = !document.hidden;
+        isPageVisible ? tryStart() : tryStop();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    tryStart();
+
+    return () => {
+        tryStop();
+        ro.disconnect();
+        io.disconnect();
+        document.removeEventListener('visibilitychange', onVisibility);
+    };
+}
+
+const electricBorderCleanups = new Map();
+
+function initElectricBorders() {
+    document.querySelectorAll('[data-electric-border]').forEach(el => {
+        if (electricBorderCleanups.has(el)) return;
+        electricBorderCleanups.set(el, createElectricBorder(el));
+    });
+}
+
+function destroyElectricBorders() {
+    electricBorderCleanups.forEach(fn => {
+        try { fn(); } catch (e) { /* noop */ }
+    });
+    electricBorderCleanups.clear();
+}
+
+// ===== STAR BORDER BUTTON (pure CSS) =====
+function starBorderMarkup(inner) {
+    return `
+        <span class="border-gradient-top"></span>
+        <span class="border-gradient-bottom"></span>
+        <span class="inner-content">${inner}</span>`;
 }
 
 // ===== INIT =====
