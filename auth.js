@@ -2,9 +2,8 @@
    PENDOOROOTS — Supabase Auth (Google OAuth)
    ======================================== */
 
-// Replace these with your actual Supabase project credentials
-const SUPABASE_URL = 'YOUR_SUPABASE_URL'; // e.g. https://xxxxx.supabase.co
-const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY'; // e.g. eyJhbGciOi...
+const SUPABASE_URL = 'https://mseznmkkdiydfyvscipv.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1zZXpubWtrZGl5ZGZ5dnNjaXB2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU2NTczMjcsImV4cCI6MjEwMTIzMzMyN30.Be5_5ZaFvrKRoVVeKBFouUh99jYKdyikY-nN33pFrSM';
 
 const supabase = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
