@@ -5,7 +5,14 @@
 const SUPABASE_URL = 'https://mseznmkkdiydfyvscipv.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1zZXpubWtrZGl5ZGZ5dnNjaXB2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU2NTczMjcsImV4cCI6MjEwMTIzMzMyN30.Be5_5ZaFvrKRoVVeKBFouUh99jYKdyikY-nN33pFrSM';
 
-const supabase = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+let supabase = null;
+try {
+    if (window.supabase && window.supabase.createClient) {
+        supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    }
+} catch (e) {
+    console.warn('Supabase init failed:', e);
+}
 
 const Auth = {
     user: null,
