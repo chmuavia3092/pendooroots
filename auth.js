@@ -226,8 +226,8 @@ async function handleEmailLogin(e) {
         showToast('Auth not configured. Add Supabase credentials in auth.js.', 'error');
         return;
     }
-    const email = document.getElementById('login_email').value;
-    const password = document.getElementById('login_password').value;
+    const email = document.getElementById('lg_email').value;
+    const password = document.getElementById('lg_pass').value;
     
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) {
@@ -241,9 +241,9 @@ async function handleEmailRegister(e) {
         showToast('Auth not configured. Add Supabase credentials in auth.js.', 'error');
         return;
     }
-    const name = document.getElementById('reg_name').value;
-    const email = document.getElementById('reg_email').value;
-    const password = document.getElementById('reg_password').value;
+    const name = document.getElementById('rg_name').value;
+    const email = document.getElementById('rg_email').value;
+    const password = document.getElementById('rg_pass').value;
     
     const { error } = await supabase.auth.signUp({
         email,
